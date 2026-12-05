@@ -476,6 +476,9 @@
                     </div>
                 </div>
 
+                <!-- Pemberitahuan siswa belum punya tutor / tutor belum punya siswa -->
+                <div id="dash-notices"></div>
+
                 <!-- Pengingat Pembayaran (sisa 1 pertemuan) -->
                 <div id="dash-payment-reminders" data-roles="admin"></div>
 
@@ -904,15 +907,35 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">Tutor Pengajar</label>
                     <select id="sch-tutor-id" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-teal-200 text-sm font-semibold focus:outline-none focus:border-teal-500"></select>
                 </div>
+                <!-- Mode jadwal: sekali / berulang mingguan -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-amber-50 rounded-2xl border border-amber-200">
+                    <button type="button" data-sch-mode="once" onclick="setScheduleMode('once')" class="sch-mode-btn py-2 rounded-xl text-xs font-extrabold">Sekali</button>
+                    <button type="button" data-sch-mode="weekly" onclick="setScheduleMode('weekly')" class="sch-mode-btn py-2 rounded-xl text-xs font-extrabold">Berulang Mingguan</button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Les</label>
-                        <input type="date" id="sch-date" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm focus:outline-none focus:border-[#D62872]">
+                        <label id="sch-date-label" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Les</label>
+                        <input type="date" id="sch-date" required oninput="updateRecurringPreview()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm focus:outline-none focus:border-[#D62872]">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Jam Mulai</label>
                         <input type="time" id="sch-time" required value="16:00" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm focus:outline-none focus:border-[#D62872]">
                     </div>
+                </div>
+                <div id="sch-weekly-box" class="hidden p-3.5 rounded-2xl bg-teal-50/60 border border-teal-200 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Hari Les (boleh lebih dari satu)</label>
+                        <div id="sch-weekdays" class="grid grid-cols-7 gap-1"></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Sampai Tanggal</label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="sch-until" oninput="updateRecurringPreview()" class="flex-1 min-w-[150px] px-3.5 py-2.5 rounded-xl border-2 border-teal-200 text-sm focus:outline-none focus:border-teal-500">
+                            <button type="button" onclick="setScheduleUntil('month')" class="px-2.5 py-2 rounded-xl bg-white border border-teal-300 text-[11px] font-bold text-teal-800">1 Bulan</button>
+                            <button type="button" onclick="setScheduleUntil('endOfMonth')" class="px-2.5 py-2 rounded-xl bg-white border border-teal-300 text-[11px] font-bold text-teal-800">Akhir Bulan</button>
+                        </div>
+                    </div>
+                    <p id="sch-recurring-preview" class="text-[11px] font-bold text-teal-900"></p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1127,6 +1150,34 @@
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-xs">Terbitkan Invoice</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal Atur Siswa per Tutor -->
+    <div id="tutor-students-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl border-2 border-teal-200 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-teal-50 border-b border-teal-200 flex items-center justify-between">
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-900">Atur Siswa Tutor</h3>
+                    <p id="tutor-students-sub" class="text-[11px] text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="closeModal('tutor-students-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-3">
+                <input type="hidden" id="ts-tutor-id">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-slate-600">Centang siswa yang diajar tutor ini. Jadwal &amp; laporan siswa otomatis muncul di Ruang Tutor.</p>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="toggleAllTutorStudents(true)" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Pilih Semua</button>
+                        <button type="button" onclick="toggleAllTutorStudents(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Kosongkan</button>
+                    </div>
+                </div>
+                <div id="ts-student-list" class="max-h-[50vh] overflow-y-auto space-y-1.5 pr-1"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('tutor-students-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Batal</button>
+                    <button type="button" onclick="saveTutorStudents()" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-xs">Simpan</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2525,6 +2576,7 @@
         // TAB 1: DASHBOARD RENDERER
         // =====================================================================
         function renderDashboard() {
+            renderDashNotices();
             renderPaymentReminders();
             const today = todayStr();
             const ym = currentYm();
@@ -2871,6 +2923,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}">${sch.status}</span>
                             <span class="text-xs font-bold text-[#D62872]">${formatDateIndo(sch.date)} &bull; ${sch.startTime} – ${endStr} WIB</span>
                             <span class="text-[11px] text-slate-400">(Jeda ${sch.buffer || 0}m)</span>
+                            ${sch.seriesId ? `<span class="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[10px] font-bold text-teal-700">🔁 Mingguan</span>` : ""}
                         </div>
                         <h3 class="font-extrabold text-base text-slate-900">${escapeHtml(st ? st.name : "Siswa")}</h3>
                         <p class="text-xs text-slate-600">Materi: <strong>${escapeHtml(sch.topic)}</strong></p>
@@ -2882,6 +2935,7 @@
                             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                             <span>Selesaikan &amp; Isi Laporan</span>
                         </button>` : ""}
+                        ${sch.seriesId && !isDone ? `<button type="button" onclick="deleteScheduleSeries('${sch.seriesId}')" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold" title="Hapus semua jadwal berulang ini">Hapus Seri</button>` : ""}
                         <button type="button" onclick="deleteSchedule('${sch.id}')" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600" title="Hapus Jadwal">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
@@ -2896,55 +2950,162 @@
             if (sel && tid) sel.value = tid;
         }
 
+        // ---------- Jadwal sekali / berulang mingguan ----------
+        const WEEKDAY_LABELS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+        const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // tampil Senin → Minggu
+        let scheduleMode = "once";
+        let scheduleWeekdays = new Set();
+
+        function parseDateLocal(str) {
+            const [y, m, d] = String(str || "").split("-").map(Number);
+            return new Date(y, (m || 1) - 1, d || 1);
+        }
+        function formatDateLocal(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function noStudentsMessage() {
+            return isTutorRole()
+                ? "Belum ada siswa yang ditugaskan ke Anda. Minta admin menambahkan siswa ke akun tutor Anda (Data Tutor → Atur Siswa)."
+                : "Belum ada siswa. Tambahkan siswa dulu di menu Data Siswa.";
+        }
+
         function openScheduleModal() {
             const select = document.getElementById("sch-student-id");
             select.innerHTML = visibleStudents().map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.grade)})</option>`).join("");
+            if (!select.options.length) {
+                showToast(noStudentsMessage(), "warning");
+                return;
+            }
             document.getElementById("sch-tutor-id").innerHTML = tutorOptionsHTML("", true);
             onScheduleStudentChange();
             document.getElementById("sch-date").value = todayStr();
             document.getElementById("sch-topic").value = "";
             document.getElementById("schedule-conflict-alert").classList.add("hidden");
-            if (!select.options.length) {
-                showToast("Belum ada siswa yang bisa dijadwalkan.", "warning");
-                return;
-            }
+            scheduleWeekdays = new Set();
+            setScheduleMode("once");
+            setScheduleUntil("month");
             openModal("schedule-modal");
+        }
+
+        function setScheduleMode(mode) {
+            scheduleMode = mode;
+            document.querySelectorAll(".sch-mode-btn").forEach(btn => {
+                btn.className = `sch-mode-btn py-2 rounded-xl text-xs font-extrabold ${btn.dataset.schMode === mode ? "bg-[#D62872] text-white shadow-xs" : "text-slate-600"}`;
+            });
+            document.getElementById("sch-weekly-box").classList.toggle("hidden", mode !== "weekly");
+            document.getElementById("sch-date-label").textContent = mode === "weekly" ? "Mulai Tanggal" : "Tanggal Les";
+            if (mode === "weekly" && !scheduleWeekdays.size) {
+                scheduleWeekdays.add(parseDateLocal(document.getElementById("sch-date").value).getDay());
+            }
+            renderWeekdayButtons();
+            updateRecurringPreview();
+        }
+
+        function renderWeekdayButtons() {
+            document.getElementById("sch-weekdays").innerHTML = WEEKDAY_ORDER.map(d => {
+                const on = scheduleWeekdays.has(d);
+                return `<button type="button" onclick="toggleScheduleWeekday(${d})" class="py-2 rounded-lg text-[11px] font-extrabold border ${on ? "bg-teal-600 text-white border-teal-600" : "bg-white text-slate-600 border-teal-200"}">${WEEKDAY_LABELS[d]}</button>`;
+            }).join("");
+        }
+
+        function toggleScheduleWeekday(d) {
+            if (scheduleWeekdays.has(d)) scheduleWeekdays.delete(d); else scheduleWeekdays.add(d);
+            renderWeekdayButtons();
+            updateRecurringPreview();
+        }
+
+        function setScheduleUntil(kind) {
+            const start = parseDateLocal(document.getElementById("sch-date").value || todayStr());
+            const until = kind === "endOfMonth"
+                ? new Date(start.getFullYear(), start.getMonth() + 1, 0)
+                : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 27); // 4 minggu
+            document.getElementById("sch-until").value = formatDateLocal(until);
+            updateRecurringPreview();
+        }
+
+        function getRecurringDates() {
+            const start = parseDateLocal(document.getElementById("sch-date").value);
+            const untilVal = document.getElementById("sch-until").value;
+            if (!untilVal) return [];
+            const until = parseDateLocal(untilVal);
+            const maxEnd = new Date(start.getFullYear(), start.getMonth() + 3, start.getDate()); // batas aman 3 bulan
+            const dates = [];
+            for (let d = new Date(start); d <= until && d <= maxEnd; d.setDate(d.getDate() + 1)) {
+                if (scheduleWeekdays.has(d.getDay())) dates.push(formatDateLocal(d));
+            }
+            return dates;
+        }
+
+        function updateRecurringPreview() {
+            const el = document.getElementById("sch-recurring-preview");
+            if (!el || scheduleMode !== "weekly") return;
+            const dates = getRecurringDates();
+            const days = WEEKDAY_ORDER.filter(d => scheduleWeekdays.has(d)).map(d => WEEKDAY_LABELS[d]).join(", ");
+            el.textContent = dates.length
+                ? `Akan dibuat ${dates.length} jadwal (${days}): ${dates.slice(0, 3).map(formatDateIndo).join(", ")}${dates.length > 3 ? ` … ${formatDateIndo(dates[dates.length - 1])}` : ""}`
+                : "Pilih minimal satu hari & tanggal akhir.";
         }
 
         function saveScheduleForm(e) {
             e.preventDefault();
             const studentId = document.getElementById("sch-student-id").value;
-            const date = document.getElementById("sch-date").value;
             const startTime = document.getElementById("sch-time").value;
             const duration = Number(document.getElementById("sch-duration").value);
             const buffer = Number(document.getElementById("sch-buffer").value);
             const topic = document.getElementById("sch-topic").value.trim();
             const tutorId = isTutorRole() ? CURRENT_TUTOR_ID : (document.getElementById("sch-tutor-id").value || tutorOfStudent(studentId));
-
-            const check = checkScheduleConflict(date, startTime, duration, buffer, tutorId);
             const alertBox = document.getElementById("schedule-conflict-alert");
-            if (check.conflict) {
-                alertBox.textContent = `⚠️ Jadwal Bentrok! ${tutorId ? getTutorName(tutorId) + " sudah" : "Sudah"} ada sesi ${check.studentName} pada pukul ${check.range}. Silakan pilih jam lain.`;
+            const dates = scheduleMode === "weekly" ? getRecurringDates() : [document.getElementById("sch-date").value];
+
+            if (!dates.length) {
+                alertBox.textContent = "Pilih minimal satu hari les dan tanggal akhir yang benar.";
+                alertBox.classList.remove("hidden");
+                return;
+            }
+
+            const seriesId = dates.length > 1 ? "SER-" + Date.now().toString().slice(-7) : "";
+            const created = [];
+            const skipped = [];
+            dates.forEach((date, i) => {
+                const check = checkScheduleConflict(date, startTime, duration, buffer, tutorId);
+                if (check.conflict) {
+                    skipped.push(`${formatDateIndo(date)} (bentrok ${check.studentName} ${check.range})`);
+                    return;
+                }
+                db.schedules.push({
+                    id: "SCH-" + Date.now().toString().slice(-6) + (dates.length > 1 ? "-" + i : ""),
+                    studentId, tutorId, date, startTime, duration, buffer, topic,
+                    status: "Terjadwal",
+                    ...(seriesId ? { seriesId } : {})
+                });
+                created.push(date);
+            });
+
+            if (!created.length) {
+                alertBox.textContent = `⚠️ Jadwal Bentrok! ${tutorId ? getTutorName(tutorId) + " sudah" : "Sudah"} ada sesi pada: ${skipped.join("; ")}. Silakan pilih jam lain.`;
                 alertBox.classList.remove("hidden");
                 showToast("Jadwal bentrok terdeteksi! Pilih waktu lain.", "error");
                 return;
             }
 
-            db.schedules.push({
-                id: "SCH-" + Date.now().toString().slice(-6),
-                studentId,
-                tutorId,
-                date,
-                startTime,
-                duration,
-                buffer,
-                topic,
-                status: "Terjadwal"
-            });
-
             closeModal("schedule-modal");
             saveDatabase();
-            showToast("Jadwal les baru berhasil disimpan tanpa bentrok!");
+            if (created.length === 1 && !skipped.length) {
+                showToast("Jadwal les baru berhasil disimpan tanpa bentrok!");
+            } else {
+                showToast(`${created.length} jadwal les berhasil dibuat otomatis!`);
+            }
+            if (skipped.length) showToast(`${skipped.length} jadwal dilewati karena bentrok: ${skipped.join("; ")}`, "warning");
+        }
+
+        function deleteScheduleSeries(seriesId) {
+            const pending = db.schedules.filter(s => s.seriesId === seriesId && s.status !== "Selesai");
+            if (!pending.length) return;
+            if (!confirm(`Hapus ${pending.length} jadwal seri ini yang belum selesai?\nJadwal yang sudah selesai tetap tersimpan.`)) return;
+            db.schedules = db.schedules.filter(s => !(s.seriesId === seriesId && s.status !== "Selesai"));
+            saveDatabase();
+            showToast(`${pending.length} jadwal seri dihapus.`, "warning");
         }
 
         function completeScheduleAndReport(scheduleId) {
@@ -3225,6 +3386,7 @@
             const rep = editId ? db.progress.find(p => p.id === editId) : null;
             const select = document.getElementById("prg-student-id");
             select.innerHTML = visibleStudents().map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+            if (!select.options.length) { showToast(noStudentsMessage(), "warning"); return; }
             if (rep) select.value = rep.studentId;
             else if (preStudentId) select.value = preStudentId;
             document.getElementById("prg-tutor-id").innerHTML = tutorOptionsHTML(rep ? reportTutorId(rep) : tutorOfStudent(select.value), true);
@@ -3953,6 +4115,9 @@
                         <p class="text-xs text-slate-600"><strong>Siswa (${students.length}):</strong> ${students.length ? students.map(s => escapeHtml(s.name)).join(", ") : "-"}</p>
                     </div>
                     <div class="pt-3 border-t border-teal-100 flex flex-wrap gap-2">
+                        <button type="button" onclick="openTutorStudentsModal('${t.id}')" class="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-teal-50 border-2 border-teal-300 text-teal-800 text-xs font-bold flex items-center justify-center gap-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i><span>Atur Siswa (${students.length})</span>
+                        </button>
                         <button type="button" onclick="shareTutorAccessWA('${t.id}')" class="flex-1 py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
                             <i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Akses via WA</span>
                         </button>
@@ -4008,6 +4173,76 @@
             db.students.forEach(s => { if (s.tutorId === tutorId) s.tutorId = ""; });
             saveDatabase();
             showToast("Tutor dihapus.", "warning");
+        }
+
+        function openTutorStudentsModal(tutorId) {
+            const t = db.tutors.find(x => x.id === tutorId);
+            if (!t) return;
+            document.getElementById("ts-tutor-id").value = tutorId;
+            document.getElementById("tutor-students-sub").textContent = `${t.name} • ${db.students.filter(s => s.tutorId === tutorId).length} siswa saat ini`;
+            const list = [...db.students].sort((a, b) => a.name.localeCompare(b.name));
+            document.getElementById("ts-student-list").innerHTML = list.length ? list.map(st => {
+                const other = st.tutorId && st.tutorId !== tutorId ? getTutorName(st.tutorId) : "";
+                return `
+                <label class="flex items-center gap-3 p-2.5 rounded-xl border ${st.tutorId === tutorId ? "border-teal-300 bg-teal-50/60" : "border-slate-200"} cursor-pointer hover:bg-teal-50/40">
+                    <input type="checkbox" value="${st.id}" ${st.tutorId === tutorId ? "checked" : ""} class="ts-check w-4 h-4 accent-teal-600">
+                    <span class="flex-1 min-w-0">
+                        <span class="block text-sm font-bold text-slate-900 truncate">${escapeHtml(st.name)}</span>
+                        <span class="block text-[11px] text-slate-500 truncate">${escapeHtml(st.grade || "")} • ${escapeHtml(st.subject || "")}</span>
+                    </span>
+                    ${other ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full shrink-0">Tutor: ${escapeHtml(other)}</span>` : (!st.tutorId ? `<span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">Tanpa tutor</span>` : "")}
+                </label>`;
+            }).join("") : `<p class="text-xs text-slate-400 text-center py-6">Belum ada siswa. Tambahkan di menu Data Siswa.</p>`;
+            openModal("tutor-students-modal");
+        }
+
+        function toggleAllTutorStudents(on) {
+            document.querySelectorAll("#ts-student-list .ts-check").forEach(cb => { cb.checked = on; });
+        }
+
+        function saveTutorStudents() {
+            const tutorId = document.getElementById("ts-tutor-id").value;
+            const checked = new Set([...document.querySelectorAll("#ts-student-list .ts-check:checked")].map(cb => cb.value));
+            let moved = 0;
+            db.students.forEach(st => {
+                if (checked.has(st.id)) {
+                    if (st.tutorId && st.tutorId !== tutorId) moved++;
+                    st.tutorId = tutorId;
+                } else if (st.tutorId === tutorId) {
+                    st.tutorId = "";
+                }
+            });
+            closeModal("tutor-students-modal");
+            saveDatabase();
+            showToast(`${checked.size} siswa sekarang diajar ${getTutorName(tutorId)}${moved ? ` (${moved} pindah dari tutor lain)` : ""}. Data otomatis muncul di Ruang Tutor.`);
+        }
+
+        function renderDashNotices() {
+            const el = document.getElementById("dash-notices");
+            if (!el) return;
+            if (isTutorRole()) {
+                el.innerHTML = visibleStudents().length ? "" : `
+                <div class="p-4 rounded-3xl bg-amber-50 border-2 border-amber-300 flex items-start gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-amber-700 shrink-0 mt-0.5"></i>
+                    <div class="text-xs text-amber-950 leading-relaxed">
+                        <p class="font-extrabold text-sm">Belum ada siswa yang ditugaskan ke Anda</p>
+                        <p>Minta admin membuka menu <strong>Data Tutor → Atur Siswa</strong> lalu mencentang siswa Anda. Setelah itu tekan tombol sinkron <strong>↻</strong> di menu samping, atau tunggu ±1 menit.</p>
+                    </div>
+                </div>`;
+                return;
+            }
+            const unassigned = db.students.filter(s => s.status !== "Nonaktif" && (!s.tutorId || !getTutorName(s.tutorId)));
+            el.innerHTML = unassigned.length && db.tutors.length ? `
+                <div class="p-4 rounded-3xl bg-rose-50 border-2 border-rose-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <i data-lucide="user-x" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-rose-900">
+                            <p class="font-extrabold text-sm">${unassigned.length} siswa belum punya tutor</p>
+                            <p class="truncate">${unassigned.slice(0, 5).map(s => escapeHtml(s.name)).join(", ")}${unassigned.length > 5 ? ", …" : ""} — siswa ini belum muncul di Ruang Tutor mana pun.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="switchTeacherTab('tutors')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shrink-0">Atur di Data Tutor</button>
+                </div>` : "";
         }
 
         function shareTutorAccessWA(tutorId) {
