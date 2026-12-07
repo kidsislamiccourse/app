@@ -895,10 +895,11 @@
     <div id="schedule-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-lg rounded-3xl border-2 border-amber-200 shadow-2xl overflow-hidden">
             <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                <h3 class="font-extrabold text-base text-slate-900">Jadwalkan Sesi Les Privat</h3>
+                <h3 id="sch-modal-title" class="font-extrabold text-base text-slate-900">Jadwalkan Sesi Les Privat</h3>
                 <button type="button" onclick="closeModal('schedule-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form onsubmit="saveScheduleForm(event)" class="p-6 space-y-4">
+            <form onsubmit="saveScheduleForm(event)" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <input type="hidden" id="sch-edit-id" value="">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Siswa</label>
                     <select id="sch-student-id" required onchange="onScheduleStudentChange()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm font-semibold focus:outline-none focus:border-[#D62872]"></select>
@@ -908,7 +909,7 @@
                     <select id="sch-tutor-id" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-teal-200 text-sm font-semibold focus:outline-none focus:border-teal-500"></select>
                 </div>
                 <!-- Mode jadwal: sekali / berulang mingguan -->
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-amber-50 rounded-2xl border border-amber-200">
+                <div id="sch-mode-wrap" class="grid grid-cols-2 gap-1.5 p-1 bg-amber-50 rounded-2xl border border-amber-200">
                     <button type="button" data-sch-mode="once" onclick="setScheduleMode('once')" class="sch-mode-btn py-2 rounded-xl text-xs font-extrabold">Sekali</button>
                     <button type="button" data-sch-mode="weekly" onclick="setScheduleMode('weekly')" class="sch-mode-btn py-2 rounded-xl text-xs font-extrabold">Berulang Mingguan</button>
                 </div>
@@ -959,10 +960,25 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">Rencana Materi Pertemuan</label>
                     <input type="text" id="sch-topic" required placeholder="Contoh: Calistung Membaca, English Vocabulary & Iqro 3" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm focus:outline-none focus:border-[#D62872]">
                 </div>
+                <!-- Khusus mode edit -->
+                <div id="sch-edit-extra" class="hidden space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Status Jadwal</label>
+                        <select id="sch-status" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-pink-100 text-sm font-semibold focus:outline-none">
+                            <option value="Terjadwal">Terjadwal</option>
+                            <option value="Selesai">Selesai</option>
+                            <option value="Dibatalkan">Dibatalkan</option>
+                        </select>
+                    </div>
+                    <label id="sch-series-wrap" class="hidden flex items-start gap-2.5 p-3 rounded-2xl bg-teal-50 border border-teal-200 cursor-pointer">
+                        <input type="checkbox" id="sch-apply-series" class="mt-0.5 w-4 h-4 accent-teal-600">
+                        <span class="text-xs text-teal-950"><strong>Terapkan ke semua jadwal seri ini yang belum selesai</strong><br><span id="sch-series-info" class="text-[11px] text-teal-800">Jam, durasi, jeda, materi &amp; tutor ikut diubah. Tanggal masing-masing jadwal tetap.</span></span>
+                    </label>
+                </div>
                 <div id="schedule-conflict-alert" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold"></div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('schedule-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-xs">Simpan Jadwal</button>
+                    <button type="submit" id="sch-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-xs">Simpan Jadwal</button>
                 </div>
             </form>
         </div>
@@ -1039,12 +1055,13 @@
         <div class="bg-white w-full max-w-2xl rounded-3xl border-2 border-amber-200 shadow-2xl overflow-hidden">
             <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
                 <div>
-                    <h3 class="font-extrabold text-base text-slate-900">Buat Tagihan / Invoice Baru</h3>
+                    <h3 id="inv-modal-title" class="font-extrabold text-base text-slate-900">Buat Tagihan / Invoice Baru</h3>
                     <p class="text-[11px] text-slate-500">Pilih paket Regular bulanan, Paket Term hemat bundling, atau Custom per sesi.</p>
                 </div>
                 <button type="button" onclick="closeModal('invoice-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form onsubmit="saveInvoiceForm(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="inv-edit-id" value="">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Siswa</label>
@@ -1147,7 +1164,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('invoice-modal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-xs">Terbitkan Invoice</button>
+                    <button type="submit" id="inv-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-xs">Terbitkan Invoice</button>
                 </div>
             </form>
         </div>
@@ -2274,6 +2291,9 @@
 
         function finishStaffLogin(pin, synced) {
             cloudAuthPin = synced ? pin : "";
+            if (ROLE === "admin" && ensureAccessCodes()) {
+                setTimeout(() => { saveDatabase(); showToast("Kode akses otomatis dibuat untuk siswa yang belum punya kode.", "warning"); }, 300);
+            }
             sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role: ROLE, tutorId: CURRENT_TUTOR_ID, pin: synced ? pin : "" }));
             persistLocal();
             openTeacherAdminView();
@@ -2673,7 +2693,25 @@
 
         function getStudentPortalLink(accessCode) {
             const base = PUBLIC_APP_URL || window.location.href.split("?")[0].split("#")[0];
-            return `${base}?kode=${encodeURIComponent(accessCode)}`;
+            const code = String(accessCode || "").trim();
+            // Tanpa kode yang valid → link ke halaman login portal (ortu memasukkan kode sendiri)
+            return code && code !== "undefined" ? `${base}?kode=${encodeURIComponent(code)}` : base;
+        }
+
+        // Baris link + kode portal untuk pesan WA (kode hanya ditulis kalau ada)
+        function portalAccessLines(st) {
+            const code = String((st && st.accessCode) || "").trim();
+            return code && code !== "undefined"
+                ? `🔗 ${getStudentPortalLink(code)}\n🔑 Kode: *${code}*`
+                : `🔗 ${getStudentPortalLink("")}\n🔑 Masukkan kode akses ananda yang sudah dibagikan admin`;
+        }
+
+        // Pastikan setiap siswa punya kode akses (data lama / impor bisa kosong)
+        function ensureAccessCodes() {
+            if (ROLE !== "admin") return 0;
+            const missing = db.students.filter(s => !s.accessCode || String(s.accessCode).trim() === "" || s.accessCode === "undefined");
+            missing.forEach(s => { s.accessCode = generateUniqueAccessCode(); });
+            return missing.length;
         }
 
         function renderStudents() {
@@ -2936,6 +2974,9 @@
                             <span>Selesaikan &amp; Isi Laporan</span>
                         </button>` : ""}
                         ${sch.seriesId && !isDone ? `<button type="button" onclick="deleteScheduleSeries('${sch.seriesId}')" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold" title="Hapus semua jadwal berulang ini">Hapus Seri</button>` : ""}
+                        <button type="button" onclick="openScheduleModal('${sch.id}')" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700" title="Edit Jadwal">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
                         <button type="button" onclick="deleteSchedule('${sch.id}')" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600" title="Hapus Jadwal">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
@@ -2970,7 +3011,7 @@
                 : "Belum ada siswa. Tambahkan siswa dulu di menu Data Siswa.";
         }
 
-        function openScheduleModal() {
+        function openScheduleModal(editId = "") {
             const select = document.getElementById("sch-student-id");
             select.innerHTML = visibleStudents().map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.grade)})</option>`).join("");
             if (!select.options.length) {
@@ -2985,6 +3026,35 @@
             scheduleWeekdays = new Set();
             setScheduleMode("once");
             setScheduleUntil("month");
+
+            const sch = editId ? db.schedules.find(x => x.id === editId) : null;
+            document.getElementById("sch-edit-id").value = sch ? sch.id : "";
+            document.getElementById("sch-mode-wrap").classList.toggle("hidden", !!sch);
+            document.getElementById("sch-edit-extra").classList.toggle("hidden", !sch);
+            document.getElementById("sch-modal-title").textContent = sch ? "Edit Jadwal Les" : "Jadwalkan Sesi Les Privat";
+            document.getElementById("sch-submit-btn").textContent = sch ? "Simpan Perubahan" : "Simpan Jadwal";
+            const seriesWrap = document.getElementById("sch-series-wrap");
+            document.getElementById("sch-apply-series").checked = false;
+            seriesWrap.classList.add("hidden");
+            if (sch) {
+                if (![...select.options].some(o => o.value === sch.studentId)) {
+                    const st = db.students.find(x => x.id === sch.studentId);
+                    select.insertAdjacentHTML("beforeend", `<option value="${sch.studentId}">${escapeHtml(st ? st.name : "(siswa terhapus)")}</option>`);
+                }
+                select.value = sch.studentId;
+                document.getElementById("sch-tutor-id").value = scheduleTutorId(sch) || "";
+                document.getElementById("sch-date").value = sch.date;
+                document.getElementById("sch-time").value = sch.startTime;
+                document.getElementById("sch-duration").value = String(sch.duration);
+                document.getElementById("sch-buffer").value = String(sch.buffer ?? 15);
+                document.getElementById("sch-topic").value = sch.topic || "";
+                document.getElementById("sch-status").value = sch.status || "Terjadwal";
+                const pendingSeries = sch.seriesId ? db.schedules.filter(x => x.seriesId === sch.seriesId && x.status !== "Selesai") : [];
+                if (pendingSeries.length > 1) {
+                    seriesWrap.classList.remove("hidden");
+                    document.getElementById("sch-series-info").textContent = `${pendingSeries.length} jadwal belum selesai di seri ini. Jam, durasi, jeda, materi & tutor ikut diubah; tanggal masing-masing tetap.`;
+                }
+            }
             openModal("schedule-modal");
         }
 
@@ -3056,6 +3126,11 @@
             const topic = document.getElementById("sch-topic").value.trim();
             const tutorId = isTutorRole() ? CURRENT_TUTOR_ID : (document.getElementById("sch-tutor-id").value || tutorOfStudent(studentId));
             const alertBox = document.getElementById("schedule-conflict-alert");
+            const editId = document.getElementById("sch-edit-id").value;
+            if (editId) {
+                updateExistingSchedule(editId, { studentId, startTime, duration, buffer, topic, tutorId });
+                return;
+            }
             const dates = scheduleMode === "weekly" ? getRecurringDates() : [document.getElementById("sch-date").value];
 
             if (!dates.length) {
@@ -3097,6 +3172,49 @@
                 showToast(`${created.length} jadwal les berhasil dibuat otomatis!`);
             }
             if (skipped.length) showToast(`${skipped.length} jadwal dilewati karena bentrok: ${skipped.join("; ")}`, "warning");
+        }
+
+        function updateExistingSchedule(editId, f) {
+            const sch = db.schedules.find(x => x.id === editId);
+            if (!sch) return;
+            const alertBox = document.getElementById("schedule-conflict-alert");
+            const date = document.getElementById("sch-date").value;
+            const status = document.getElementById("sch-status").value;
+            const applySeries = sch.seriesId && document.getElementById("sch-apply-series").checked;
+            const targets = applySeries
+                ? db.schedules.filter(x => x.seriesId === sch.seriesId && x.status !== "Selesai")
+                : [sch];
+            const targetIds = new Set(targets.map(x => x.id));
+
+            // Cek bentrok untuk setiap jadwal yang diubah (abaikan jadwal itu sendiri & seri yang ikut diubah)
+            const conflicts = [];
+            targets.forEach(t => {
+                const d = t.id === sch.id ? date : t.date;
+                if ((t.id === sch.id ? status : t.status) === "Dibatalkan") return;
+                const others = db.schedules;
+                db.schedules = others.filter(x => !targetIds.has(x.id) || x.id === t.id);
+                const check = checkScheduleConflict(d, f.startTime, f.duration, f.buffer, f.tutorId, t.id);
+                db.schedules = others;
+                if (check.conflict) conflicts.push(`${formatDateIndo(d)} (bentrok ${check.studentName} ${check.range})`);
+            });
+            if (conflicts.length) {
+                alertBox.textContent = `⚠️ Jadwal Bentrok: ${conflicts.join("; ")}. Silakan pilih jam lain.`;
+                alertBox.classList.remove("hidden");
+                showToast("Jadwal bentrok terdeteksi! Pilih waktu lain.", "error");
+                return;
+            }
+
+            targets.forEach(t => {
+                Object.assign(t, {
+                    studentId: f.studentId, tutorId: f.tutorId, startTime: f.startTime,
+                    duration: f.duration, buffer: f.buffer, topic: f.topic
+                });
+            });
+            sch.date = date;
+            sch.status = status;
+            closeModal("schedule-modal");
+            saveDatabase();
+            showToast(applySeries ? `${targets.length} jadwal seri berhasil diperbarui!` : "Jadwal berhasil diperbarui!");
         }
 
         function deleteScheduleSeries(seriesId) {
@@ -3462,7 +3580,7 @@
             const lines = getFilledReportFields(rep).map(f => `▫️ *${f.label}:* ${f.value}`).join("\n");
             const photoCount = (rep.photos || []).length;
             const tutorLine = getTutorName(reportTutorId(rep)) ? `\n👩‍🏫 Tutor: ${getTutorName(reportTutorId(rep))}` : "";
-            const msg = `Assalamu'alaikum ${st.parent},\n\n*LAPORAN PERKEMBANGAN ANAK*\n👧 ${st.name}\n📅 ${formatDateIndo(rep.date)}${tutorLine}\n\n${lines}\n\n⭐ *Skor Pemahaman:* ${rep.score}/100${photoCount ? `\n📷 *${photoCount} foto kegiatan* bisa dilihat di portal` : ""}\n\nLihat laporan lengkap & jadwal berikutnya di Portal Wali Murid:\n🔗 ${portalUrl}\n🔑 Kode: *${st.accessCode}*\n\nJazakumullahu khairan,\n*${db.profile.teacherName}* (${db.profile.courseName})`;
+            const msg = `Assalamu'alaikum ${st.parent},\n\n*LAPORAN PERKEMBANGAN ANAK*\n👧 ${st.name}\n📅 ${formatDateIndo(rep.date)}${tutorLine}\n\n${lines}\n\n⭐ *Skor Pemahaman:* ${rep.score}/100${photoCount ? `\n📷 *${photoCount} foto kegiatan* bisa dilihat di portal` : ""}\n\nLihat laporan lengkap & jadwal berikutnya di Portal Wali Murid:\n${portalAccessLines(st)}\n\nJazakumullahu khairan,\n*${db.profile.teacherName}* (${db.profile.courseName})`;
             window.open(`https://wa.me/${st.phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
         }
 
@@ -3559,6 +3677,10 @@
                         <button type="button" onclick="toggleInvoiceStatus('${inv.id}')" class="px-3 py-1.5 rounded-xl ${isPaid ? "bg-amber-100 text-amber-900" : "bg-emerald-600 text-white"} text-xs font-bold">
                             ${isPaid ? "Tandai Belum Lunas" : "Tandai Lunas"}
                         </button>
+                        <button type="button" onclick="openInvoiceModal('${inv.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            <span>Edit</span>
+                        </button>
                         <button type="button" onclick="openPrintInvoiceModal('${inv.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1">
                             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                             <span>Cetak</span>
@@ -3573,7 +3695,7 @@
             }).join("");
         }
 
-        function openInvoiceModal() {
+        function openInvoiceModal(editId = "") {
             ensurePricing(db);
             const select = document.getElementById("inv-student-id");
             select.innerHTML = db.students.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${formatRupiah(s.rate)}/sesi)</option>`).join("");
@@ -3595,9 +3717,59 @@
                 termId: db.profile.pricing.term[0]?.id || "",
                 termMonths: 3
             };
+            document.getElementById("inv-edit-id").value = "";
+            document.getElementById("inv-modal-title").textContent = "Buat Tagihan / Invoice Baru";
+            document.getElementById("inv-submit-btn").textContent = "Terbitkan Invoice";
             onInvoiceStudentChange();
             setInvoiceType("regular");
+            const inv = editId ? db.invoices.find(i => i.id === editId) : null;
+            if (inv) fillInvoiceFormForEdit(inv);
             openModal("invoice-modal");
+        }
+
+        // Isi form invoice dari data lama (mode edit)
+        function fillInvoiceFormForEdit(inv) {
+            const pricing = db.profile.pricing;
+            document.getElementById("inv-edit-id").value = inv.id;
+            document.getElementById("inv-modal-title").textContent = `Edit Invoice ${inv.id}`;
+            document.getElementById("inv-submit-btn").textContent = "Simpan Perubahan";
+            const sel = document.getElementById("inv-student-id");
+            if (![...sel.options].some(o => o.value === inv.studentId)) {
+                sel.insertAdjacentHTML("beforeend", `<option value="${inv.studentId}">(siswa terhapus)</option>`);
+            }
+            sel.value = inv.studentId;
+            document.getElementById("inv-month").value = inv.startMonth || ymOf(inv.dueDate) || currentYm();
+            const startEl = document.getElementById("inv-start-date");
+            startEl.value = invoiceStartDate(inv) || todayStr();
+            startEl.dataset.manual = "1";
+            document.getElementById("inv-due-date").value = inv.dueDate || todayStr();
+            document.getElementById("inv-status").value = inv.status || "Belum Lunas";
+            document.getElementById("inv-discount").value = Number(inv.discount || 0);
+            document.getElementById("inv-sessions").value = Number(inv.sessions || 1);
+            document.getElementById("inv-rate").value = Number(inv.rate || 0);
+            document.getElementById("inv-extras").innerHTML = "";
+            (inv.extras || []).forEach(x => addInvoiceExtraRow(x.name, x.qty || 1, x.amount));
+            updateInvoiceExtrasEmpty();
+
+            const type = inv.type || "custom";
+            if (type === "regular") {
+                const match = pricing.regular.find(p => p.id === inv.pkgId) ||
+                    pricing.regular.find(p => `${p.name} (${p.sessions} Pertemuan)` === inv.packageName) ||
+                    pricing.regular.find(p => Number(p.sessions) === Number(inv.sessions));
+                if (match) invoiceDraft.regularId = match.id;
+            } else if (type === "term") {
+                invoiceDraft.termMonths = Number(inv.termMonths) || 3;
+                const match = pricing.term.find(p => p.id === inv.pkgId) ||
+                    pricing.term.find(p => String(inv.packageName || "").includes(p.name) && String(inv.packageName || "").includes(p.frequency));
+                if (match) invoiceDraft.termId = match.id;
+            }
+            setInvoiceType(type);
+            // Pertahankan harga lama selama paket tidak diganti (harga di daftar bisa sudah berubah)
+            if (type !== "custom") invoiceDraft.lockedSubtotal = Number(inv.subtotal ?? inv.total ?? 0);
+            const periodEl = document.getElementById("inv-period");
+            periodEl.value = inv.period || "";
+            periodEl.dataset.manual = "1";
+            recalculateInvoiceEstimate(false);
         }
 
         function onInvoiceStudentChange() {
@@ -3608,6 +3780,7 @@
 
         function setInvoiceType(type) {
             invoiceDraft.type = type;
+            invoiceDraft.lockedSubtotal = null;
             document.getElementById("inv-period").dataset.manual = "";
             document.querySelectorAll(".inv-type-btn").forEach(btn => {
                 btn.className = btn.dataset.invType === type
@@ -3623,12 +3796,14 @@
 
         function setInvoiceTermMonths(months) {
             invoiceDraft.termMonths = months;
+            invoiceDraft.lockedSubtotal = null;
             document.getElementById("inv-period").dataset.manual = "";
             renderInvoicePackageOptions();
             recalculateInvoiceEstimate(true);
         }
 
         function selectInvoicePackage(kind, id) {
+            invoiceDraft.lockedSubtotal = null;
             if (kind === "regular") invoiceDraft.regularId = id;
             else invoiceDraft.termId = id;
             document.getElementById("inv-period").dataset.manual = "";
@@ -3684,11 +3859,12 @@
             const pricing = db.profile.pricing;
             const ym = document.getElementById("inv-month").value;
             const discount = Math.max(0, Number(document.getElementById("inv-discount").value || 0));
-            let packageName = "", sessions = 0, subtotal = 0, rate = 0, period = "", termMonths = 0, discountLabel = "";
+            let packageName = "", sessions = 0, subtotal = 0, rate = 0, period = "", termMonths = 0, discountLabel = "", pkgId = "";
 
             if (invoiceDraft.type === "regular") {
                 const p = pricing.regular.find(x => x.id === invoiceDraft.regularId) || pricing.regular[0];
                 if (p) {
+                    pkgId = p.id;
                     packageName = `${p.name} (${p.sessions} Pertemuan)`;
                     sessions = Number(p.sessions);
                     subtotal = Number(p.price);
@@ -3698,6 +3874,7 @@
             } else if (invoiceDraft.type === "term") {
                 const p = pricing.term.find(x => x.id === invoiceDraft.termId) || pricing.term[0];
                 if (p) {
+                    pkgId = p.id;
                     termMonths = invoiceDraft.termMonths;
                     sessions = Number(p.perMonth) * termMonths;
                     subtotal = Number(termMonths === 6 ? p.price6 : p.price3);
@@ -3714,10 +3891,15 @@
                 packageName = "Les Privat per Sesi";
                 period = `Paket Les ${monthLabel(ym)} (${sessions} Sesi)`;
             }
+            // Mode edit: harga paket lama dipertahankan selama paket tidak diganti
+            if (invoiceDraft.type !== "custom" && invoiceDraft.lockedSubtotal != null && invoiceDraft.lockedSubtotal > 0) {
+                subtotal = invoiceDraft.lockedSubtotal;
+                rate = sessions ? Math.round(subtotal / sessions) : 0;
+            }
             const extras = readInvoiceExtras();
             const extrasTotal = extras.reduce((a, x) => a + x.amount, 0);
             const total = Math.max(0, subtotal + extrasTotal - discount);
-            return { type: invoiceDraft.type, packageName, sessions, rate, subtotal, extras, extrasTotal, discount, total, period, termMonths, discountLabel };
+            return { type: invoiceDraft.type, pkgId, packageName, sessions, rate, subtotal, extras, extrasTotal, discount, total, period, termMonths, discountLabel };
         }
 
         function recalculateInvoiceEstimate(updatePeriod = false) {
@@ -3779,11 +3961,15 @@
                 showToast("Pilih paket atau isi jumlah sesi & tarif terlebih dahulu.", "error");
                 return;
             }
-            const invNum = generateInvoiceNumber();
-            db.invoices.push({
+            const editId = document.getElementById("inv-edit-id").value;
+            const existing = editId ? db.invoices.find(i => i.id === editId) : null;
+            const invNum = existing ? existing.id : generateInvoiceNumber();
+            const status = document.getElementById("inv-status").value;
+            const record = {
                 id: invNum,
                 studentId: document.getElementById("inv-student-id").value,
                 type: d.type,
+                pkgId: d.pkgId,
                 packageName: d.packageName,
                 period: document.getElementById("inv-period").value.trim() || d.period,
                 startMonth: document.getElementById("inv-month").value,
@@ -3797,12 +3983,18 @@
                 discount: d.discount,
                 total: d.total,
                 dueDate: document.getElementById("inv-due-date").value,
-                status: document.getElementById("inv-status").value
-            });
+                status,
+                paidAt: status === "Lunas" ? ((existing && existing.paidAt) || todayStr()) : ""
+            };
+            if (existing) {
+                Object.assign(existing, record);
+            } else {
+                db.invoices.push(record);
+            }
 
             closeModal("invoice-modal");
             saveDatabase();
-            showToast(`Invoice ${invNum} berhasil diterbitkan!`);
+            showToast(existing ? `Invoice ${invNum} berhasil diperbarui!` : `Invoice ${invNum} berhasil diterbitkan!`);
         }
 
         function toggleInvoiceStatus(invoiceId) {
@@ -4840,7 +5032,7 @@
                 : q.remaining === 0
                 ? `sudah *habis* (${q.total} dari ${q.total} pertemuan terpakai)`
                 : `sudah habis dan *lewat ${-q.remaining} pertemuan* (terpakai ${q.used} dari ${q.total})`;
-            const msg = `Assalamu'alaikum ${st.parent},\n\nMengingatkan bahwa paket les ananda *${st.name}* (${q.invoice.packageName || q.invoice.period}) ${statusLine}.\n\nAgar kegiatan belajar ananda tetap berlanjut tanpa jeda, mohon melakukan pembayaran paket berikutnya. 🙏\n\n💳 *Pembayaran via:*\n${db.profile.bankInfo}\n\nCek sisa pertemuan kapan saja di Portal Wali Murid:\n🔗 ${getStudentPortalLink(st.accessCode)}\n🔑 Kode: *${st.accessCode}*\n\nJazakumullahu khairan.\n*${db.profile.teacherName}*`;
+            const msg = `Assalamu'alaikum ${st.parent},\n\nMengingatkan bahwa paket les ananda *${st.name}* (${q.invoice.packageName || q.invoice.period}) ${statusLine}.\n\nAgar kegiatan belajar ananda tetap berlanjut tanpa jeda, mohon melakukan pembayaran paket berikutnya. 🙏\n\n💳 *Pembayaran via:*\n${db.profile.bankInfo}\n\nCek sisa pertemuan kapan saja di Portal Wali Murid:\n${portalAccessLines(st)}\n\nJazakumullahu khairan.\n*${db.profile.teacherName}*`;
             window.open(`https://wa.me/${st.phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
             q.invoice.reminderSentAt = todayStr();
             saveDatabase();
@@ -5253,7 +5445,9 @@
             }
 
             const params = new URLSearchParams(window.location.search);
-            const urlCode = params.get("kode");
+            const rawUrlCode = (params.get("kode") || "").trim();
+            // Link lama "?kode=undefined" → abaikan, tampilkan login biasa
+            const urlCode = rawUrlCode && !["undefined", "null"].includes(rawUrlCode.toLowerCase()) ? rawUrlCode : "";
 
             // Auto-login Portal Ortu jika link berisi ?kode=KIC-XXXX
             if (urlCode) {
